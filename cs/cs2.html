@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>炼金产物磨损计算器</title>
+<style>
+  body { font-family: "Microsoft YaHei"; background: #f8f8f8; padding: 20px; color: #333; }
+  h2 { color: #0078D7; }
+  label { display: inline-block; width: 150px; margin-top: 8px; }
+  input { width: 80px; padding: 3px; }
+  button { margin: 10px 5px; padding: 5px 15px; border: none; background: #0078D7; color: white; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #005ea3; }
+  .container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 5px rgba(0,0,0,0.1); }
+  .materials { margin-top: 20px; }
+  .material { margin-bottom: 10px; }
+  #result { font-weight: bold; color: #e43d3d; margin-top: 15px; font-size: 18px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>🔥 炼金产物磨损计算器</h2>
+
+  <label>合成类型：</label>
+  <select id="mode">
+    <option value="5">5合1</option>
+    <option value="10">10合1</option>
+  </select>
+  <br><br>
+
+  <label>产物理论最小磨损：</label><input type="number" id="prodMin" value="0"><br>
+  <label>产物理论最大磨损：</label><input type="number" id="prodMax" value="1"><br>
+
+  <div class="materials" id="materials"></div>
+
+  <button onclick="fillSame()">一键填充材料磨损</button>
+  <button onclick="calculate()">计算最终磨损</button>
+
+  <div id="result"></div>
+</div>
+
+<script>
+function createMaterialInputs(count) {
+  const container = document.getElementById("materials");
+  container.innerHTML = "";
+  for (let i = 1; i <= count; i++) {
+    container.innerHTML += `
+      <div class="material">
+        <strong>材料 ${i}</strong>：
+        实际磨损 <input type="number" id="matLoss${i}" value="0.5">
+        理论最小 <input type="number" id="matMin${i}" value="0">
+        理论最大 <input type="number" id="matMax${i}" value="1">
+      </div>`;
+  }
+}
+
+document.getElementById("mode").addEventListener("change", (e) => {
+  createMaterialInputs(parseInt(e.target.value));
+});
+createMaterialInputs(5); // 默认5合1
+
+function fillSame() {
+  const mode = parseInt(document.getElementById("mode").value);
+  const firstLoss = document.getElementById("matLoss1").value;
+  const firstMin = document.getElementById("matMin1").value;
+  const firstMax = document.getElementById("matMax1").value;
+  for (let i = 1; i <= mode; i++) {
+    document.getElementById(`matLoss${i}`).value = firstLoss;
+    document.getElementById(`matMin${i}`).value = firstMin;
+    document.getElementById(`matMax${i}`).value = firstMax;
+  }
+}
+
+function calculate() {
+  const mode = parseInt(document.getElementById("mode").value);
+  const prodMin = parseFloat(document.getElementById("prodMin").value);
+  const prodMax = parseFloat(document.getElementById("prodMax").value);
+
+  let sum = 0;
+  for (let i = 1; i <= mode; i++) {
+    const loss = parseFloat(document.getElementById(`matLoss${i}`).value);
+    const min = parseFloat(document.getElementById(`matMin${i}`).value);
+    const max = parseFloat(document.getElementById(`matMax${i}`).value);
+    sum += (loss - min) / (max - min);
+  }
+
+  const avg = sum / mode;
+  const finalLoss = avg * (prodMax - prodMin) + prodMin;
+
+  document.getElementById("result").innerText = 
+    "✨ 产物最终磨损 = " + finalLoss.toFixed(8);
+}
+</script>
+
+</body>
+</html>

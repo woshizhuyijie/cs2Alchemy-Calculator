@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>🔥 炼金产物磨损计算器（专业版）</title>
+<style>
+  body { font-family: "Microsoft YaHei"; background: #f5f5f5; padding: 25px; color: #222; }
+  h2 { color: #0078D7; margin-bottom: 10px; }
+  label { display: inline-block; width: 220px; margin-top: 8px; }
+  input, select, textarea { padding: 5px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; }
+  input[type="number"] { width: 120px; }
+  textarea { width: 500px; height: 80px; }
+  button { margin: 8px 5px; padding: 6px 15px; border: none; background: #0078D7; color: white; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #005ea3; }
+  .container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 8px rgba(0,0,0,0.1); }
+  .tabs { display: flex; border-bottom: 2px solid #0078D7; margin-bottom: 15px; }
+  .tab { flex: 1; text-align: center; padding: 10px; cursor: pointer; font-weight: bold; color: #0078D7; }
+  .tab.active { background: #0078D7; color: white; border-radius: 8px 8px 0 0; }
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .material { position: relative; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+  .apply-btn { position: absolute; right: 0; top: 0; display: none; background: #0078D7; color: white; border-radius: 4px; padding: 2px 6px; font-size: 12px; cursor: pointer; }
+  .material:hover .apply-btn { display: inline; }
+  .invalid { border-color: red !important; background: #ffecec; }
+  #result { font-weight: bold; color: #333; margin-top: 15px; font-size: 16px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>🔥 炼金产物磨损计算器（专业版）</h2>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(0)">⚙️ 正向计算</div>
+    <div class="tab" onclick="switchTab(1)">🔄 反向计算</div>
+    <div class="tab" onclick="switchTab(2)">🔢 组合计算</div>
+    <div class="tab" onclick="switchTab(3)">📄 磨损提取</div>
+  </div>
+
+  <!-- 正向计算 -->
+  <div class="page active" id="pageForward">
+    <label>合成类型：</label>
+    <select id="modeF">
+      <option value="5">5合1</option>
+      <option value="10" selected>10合1</option>
+    </select><br><br>
+    <label>产物理论最小磨损：</label><input type="number" id="prodMinF" value="0" step="0.00000001"><br>
+    <label>产物理论最大磨损：</label><input type="number" id="prodMaxF" value="1" step="0.00000001"><br>
+    <div class="materials" id="materialsF"></div>
+    <button onclick="calculateForward()">计算产物磨损</button>
+	<div class="materials" id="materialsF"></div>
+	<div id="materialTipsF" style="color:red; margin-top:5px; min-height:18px;"></div>
+  </div>
+
+  <!-- 反向计算 -->
+  <div class="page" id="pageReverse">
+    <label>合成类型：</label>
+    <select id="modeR">
+      <option value="5">5合1</option>
+      <option value="10" selected>10合1</option>
+    </select><br><br>
+    <label>产物理论最小磨损：</label><input type="number" id="prodMinR" value="0" step="0.00000001"><br>
+    <label>产物理论最大磨损：</label><input type="number" id="prodMaxR" value="1" step="0.00000001"><br>
+    <label>目标产物磨损：</label><input type="number" id="targetLossR" value="0.13351200" step="0.00000001"><br>
+    <div class="materials" id="materialsR"></div>
+    <button onclick="calculateReverse()">反向计算</button>
+	<div class="materials" id="materialsF"></div>
+	<div id="materialTipsR" style="color:red; margin-top:5px; min-height:18px;"></div>
+  </div>
+
+  <!-- 组合计算 -->
+  <div class="page" id="pageCombo">
+    <label>合成方式：</label>
+    <select id="modeC">
+      <option value="5">5合1</option>
+      <option value="10" selected>10合1</option>
+    </select><br><br>
+    <label>产物区间：</label><input type="number" id="prodMinC" value="0" step="0.00000001"> ~
+    <input type="number" id="prodMaxC" value="1" step="0.00000001"><br>
+    <label>材料区间：</label><input type="number" id="matMinC" value="0" step="0.00000001"> ~
+    <input type="number" id="matMaxC" value="1" step="0.00000001"><br>
+    <label>目标产物磨损：</label><input type="number" id="targetC" value="0.13145170" step="0.00000001"><br>
+    <label>材料磨损列表：</label><br>
+    <textarea id="materialsC" placeholder="粘贴材料磨损值，用空格或逗号分隔"></textarea><br>
+    <button onclick="startComboSearch()">开始搜索</button>
+    <button onclick="stopComboSearch()">停止搜索</button>
+  </div>
+
+  <!-- 磨损提取 -->
+  <div class="page" id="pageExtract">
+     <label>粘贴文本内容：</label><br>
+    <textarea id="rawText" placeholder="粘贴包含磨损值的文本..." style="height:300px;"></textarea><br><br>
+    <label>分隔符：</label>
+    <select id="separator">
+      <option value=",">英文逗号 (,)</option>
+      <option value=";">英文分号 (;)</option>
+      <option value=" ">空格</option>
+    </select>
+    <button id="copyBtn" onclick="copyLosses()">📋 复制磨损值</button>
+    <button onclick="extractLosses()">提取磨损值</button><br><br>
+    <label>提取结果：</label><br>
+    <textarea id="resultLosses" placeholder="提取结果" style="height:100px;"></textarea>
+  </div>
+
+  <div id="result"></div>
+</div>
+
+<script>
+/*全局变量*/
+let copyState = 0; // 0=未复制, 1=已复制, 2=已再复制
+
+/* 切换分页 */
+function switchTab(i){
+  document.querySelectorAll('.tab').forEach((t,idx)=>t.classList.toggle('active',idx===i));
+  document.querySelectorAll('.page').forEach((p,idx)=>p.classList.toggle('active',idx===i));
+  document.getElementById('result').innerText='';
+}
+
+/* 动态生成材料输入 */
+function createMaterials(containerId, count, type){
+  const c=document.getElementById(containerId);
+  c.innerHTML='';
+  for(let i=1;i<=count;i++){
+    const m=document.createElement('div');
+    m.className='material';
+    m.innerHTML=`
+      <b>材料${i}</b> 磨损<input type="number" id="matLoss${type}${i}" step="0.00000001" value="0.13">
+      区间 <input type="number" id="matMin${type}${i}" value="0" step="0.00000001"> ~
+      <input type="number" id="matMax${type}${i}" value="1" step="0.00000001">
+      <span class="apply-btn" title="应用该材料区间到全部" onclick="applyMat('${type}',${i})">☑ 应用${type==='R'?'区间':''}</span>
+    `;
+    c.appendChild(m);
+	    // ✅ 绑定监听器
+    const matInput = document.getElementById(`matLoss${type}${i}`);
+    const minInput = document.getElementById(`matMin${type}${i}`);
+    const maxInput = document.getElementById(`matMax${type}${i}`);
+    const tips = document.getElementById(type==='F'?'materialTipsF':'materialTipsR');
+
+    matInput.addEventListener('input', ()=>validateMaterial(type,i));
+    minInput.addEventListener('input', ()=>{
+      if(parseFloat(minInput.value) >= parseFloat(maxInput.value)){
+        minInput.value = (parseFloat(maxInput.value)-0.00000001).toFixed(8);
+      }
+      validateMaterial(type,i);
+    });
+    maxInput.addEventListener('input', ()=>{
+      if(parseFloat(maxInput.value) <= parseFloat(minInput.value)){
+        maxInput.value = (parseFloat(minInput.value)+0.00000001).toFixed(8);
+      }
+      validateMaterial(type,i);
+    });
+  }
+  
+}
+createMaterials("materialsF",10,"F");
+createMaterials("materialsR",10,"R");
+
+document.getElementById("modeF").addEventListener("change",e=>createMaterials("materialsF",+e.target.value,"F"));
+document.getElementById("modeR").addEventListener("change",e=>createMaterials("materialsR",+e.target.value,"R"));
+
+/* 一键应用 */
+function applyMat(type,idx){
+  const n=parseInt(document.getElementById(`mode${type}`).value);
+  const val=document.getElementById(`matLoss${type}${idx}`).value;
+  const min=document.getElementById(`matMin${type}${idx}`).value;
+  const max=document.getElementById(`matMax${type}${idx}`).value;
+  for(let i=1;i<=n;i++){
+    if(type==='F') document.getElementById(`matLoss${type}${i}`).value=val;
+    document.getElementById(`matMin${type}${i}`).value=min;
+    document.getElementById(`matMax${type}${i}`).value=max;
+  }
+}
+
+/* 校验输入是否在区间 */
+function validateInputs(prefix,n){
+  let valid=true;
+  for(let i=1;i<=n;i++){
+    const v=document.getElementById(`matLoss${prefix}${i}`);
+    const min=parseFloat(document.getElementById(`matMin${prefix}${i}`).value);
+    const max=parseFloat(document.getElementById(`matMax${prefix}${i}`).value);
+    const val=parseFloat(v.value);
+    if(val<min||val>max||isNaN(val)){
+      v.classList.add('invalid');
+      valid=false;
+    }else v.classList.remove('invalid');
+  }
+  return valid;
+}
+/* 校验输入是否在区间  校验函数新*/
+// 监听最小值变化
+
+
+function validateMaterial(type, i) {
+  const matV = parseFloat(document.getElementById(`matLoss${type}${i}`).value);
+  const minV = parseFloat(document.getElementById(`matMin${type}${i}`).value);
+  const maxV = parseFloat(document.getElementById(`matMax${type}${i}`).value);
+  const tips = document.getElementById(type==='F'?'materialTipsF':'materialTipsR');
+
+  if(isNaN(matV) || matV < minV || matV > maxV){
+    document.getElementById(`matLoss${type}${i}`).classList.add('invalid');
+    tips.innerText = `材料${i}磨损值无效，必须在区间 [${minV}, ${maxV}] 内`;
+  } else {
+    document.getElementById(`matLoss${type}${i}`).classList.remove('invalid');
+    tips.innerText = '';
+  }
+}
+/* ✅ 正向计算 */
+function calculateForward() {
+  const n = parseInt(document.getElementById("modeF").value);
+  const prodMin = parseFloat(prodMinF.value);
+  const prodMax = parseFloat(prodMaxF.value);
+  const prodRange = prodMax - prodMin;
+
+  const mats = [], mins = [], maxs = [];
+  for (let i = 1; i <= n; i++) {
+    const v = parseFloat(document.getElementById(`matLossF${i}`).value);
+    const min = parseFloat(document.getElementById(`matMinF${i}`).value);
+    const max = parseFloat(document.getElementById(`matMaxF${i}`).value);
+    if (v < min || v > max) { alert(`材料${i}磨损值非法`); return; }
+    mats.push(v); mins.push(min); maxs.push(max);
+  }
+
+  const SCALE = 1e12;
+  let totalInt = 0;
+  for (let i = 0; i < n; i++) {
+    const norm = (mats[i] - mins[i]) / (maxs[i] - mins[i]);
+    totalInt += Math.round(norm * SCALE);
+  }
+  const avgNorm = totalInt / n / SCALE;
+  const result = prodMin + avgNorm * prodRange;
+
+  resultBox(`✨ 产物磨损 = ${result.toFixed(8)}（整数化计算，误差≤1e-8）`);
+}
+
+/* ✅ 反向计算 */
+function calculateReverse(){
+  const n=parseInt(document.getElementById("modeR").value);
+  const prodMin=parseFloat(prodMinR.value),prodMax=parseFloat(prodMaxR.value);
+  const target=parseFloat(targetLossR.value);
+  const rel=(target-prodMin)/(prodMax-prodMin);
+  let txt=`🎯 目标产物磨损 ${target.toFixed(8)}\n\n`;
+  for(let i=1;i<=n;i++){
+    const min=parseFloat(document.getElementById(`matMinR${i}`).value);
+    const max=parseFloat(document.getElementById(`matMaxR${i}`).value);
+    const mat=min+rel*(max-min);
+    txt+=`材料${i} ≈ ${mat.toFixed(8)}\n`;
+  }
+  resultBox(txt);
+}
+// ---------- 全局控制 ----------
+// ---------- 全局控制 ----------
+let comboController = {
+  running: false,
+  stop: false,
+  results: [],
+  bestDiff: Infinity,
+  progress: 0,
+};
+
+// 启动搜索
+function startComboSearch() {
+  if (comboController.running) {
+    appendResult("⚠️ 搜索已在运行中\n");
+    return;
+  }
+  comboController.running = true;
+  comboController.stop = false;
+  comboController.results = [];
+  comboController.bestDiff = Infinity;
+  document.getElementById("result").innerText = "🔎 开始搜索中...\n";
+  setTimeout(searchLoop, 50);
+}
+
+// 停止搜索
+function stopComboSearch() {
+  comboController.stop = true;
+  appendResult("⏸️ 正在请求停止...\n");
+}
+
+// ---------- 主搜索逻辑 ----------
+function searchLoop() {
+  const mode = parseInt(document.getElementById("modeC").value); // 5或10
+  const target = parseFloat(document.getElementById("targetC").value);
+  const prodMin = parseFloat(document.getElementById("prodMinC").value);
+  const prodMax = parseFloat(document.getElementById("prodMaxC").value);
+  const prodRange = prodMax - prodMin;
+
+  const raw = document
+    .getElementById("materialsC")
+    .value.trim()
+    .replace(/[^\d.,;\s-]+/g, "");
+  const mats = raw
+    .split(/[\s,;]+/)
+    .map(Number)
+    .filter((v) => !isNaN(v));
+
+  if (mats.length < mode) {
+    appendResult(`❌ 材料数量不足（需要至少 ${mode} 个）\n`);
+    comboController.running = false;
+    return;
+  }
+
+  // --------- 🔸 差分整数化 ----------
+  const SCALE = 1e12; // 与炼金公式保持完全一致
+  const targetInt = Math.round(((target - prodMin) / prodRange) * SCALE);
+
+  const items = mats.map((v) => ({
+    val: v,
+    normInt: Math.round(((v - prodMin) / prodRange) * SCALE),
+  }));
+  items.sort((a, b) => a.normInt - b.normInt);
+
+  let EPSILON = 1; // 允许整数差 1 => 1e-12 级精度
+  let bestFound = null;
+
+  // ---------- 🔸 差分搜索 ----------
+  function tryCombine() {
+    const n = items.length;
+    for (let i = 0; i <= n - mode; i++) {
+      if (comboController.stop) break;
+
+      const picked = items.slice(i, i + mode);
+      const sum = picked.reduce((s, x) => s + x.normInt, 0);
+      const avg = Math.round(sum / mode);
+      const diff = Math.abs(avg - targetInt);
+
+      if (diff < comboController.bestDiff) {
+        comboController.bestDiff = diff;
+        bestFound = picked.map((p) => p.val);
+
+        // 🔸 使用同公式计算实际产物磨损
+        const avgNorm = avg / SCALE;
+        const calcProd = prodMin + avgNorm * prodRange;
+        const realDiff = calcProd - target;
+
+        appendResult(
+          `✅ 新组合: ${bestFound
+            .map((v) => v.toFixed(8))
+            .join(", ")}\n产物=${calcProd.toFixed(8)} 差=${realDiff.toExponential(3)}\n\n`
+        );
+
+        // 若误差极小则直接结束
+        if (Math.abs(realDiff) <= 1e-8) return true;
+      }
+    }
+    return false;
+  }
+
+  // ---------- 🔸 循环异步扩张 ----------
+  let round = 1;
+  function asyncIterate() {
+    if (comboController.stop) {
+      comboController.running = false;
+      appendResult("\n⏹️ 已停止搜索。\n");
+      return;
+    }
+
+    appendResult(`🔁 第${round}轮搜索...\n`);
+    const done = tryCombine();
+
+    if (done || comboController.bestDiff <= EPSILON || round >= 5) {
+      appendResult("🔚 搜索完成。\n");
+      comboController.running = false;
+    } else {
+      EPSILON *= 2;
+      round++;
+      setTimeout(asyncIterate, 100);
+    }
+  }
+
+  asyncIterate();
+}
+
+// ---------- ✅ 炼金公式计算 ----------
+function calcAlchemyResult(mats, prodMin, prodMax) {
+  const n = mats.length;
+  const prodRange = prodMax - prodMin;
+
+  const SCALE = 1e12;
+  let totalInt = 0;
+  for (let i = 0; i < n; i++) {
+    const norm = (mats[i] - prodMin) / prodRange;
+    totalInt += Math.round(norm * SCALE);
+  }
+  const avgNorm = totalInt / n / SCALE;
+  return prodMin + avgNorm * prodRange;
+}
+
+// ---------- 辅助 ----------
+function appendResult(msg) {
+  const box = document.getElementById("result");
+  box.innerText += msg;
+  box.scrollTop = box.scrollHeight;
+}
+// ---------- 结束组合逻辑 ----------
+/* ✅ 磨损提取 */
+function extractLosses() {
+  const text = document.getElementById('rawText').value;
+  const sep = document.getElementById('separator').value;
+  const regex = /磨损:\s*([0-9]*\.?[0-9]+)/g;
+  const matches = [];
+  let m;
+  while ((m = regex.exec(text)) !== null) {
+    matches.push(parseFloat(m[1]));
+  }
+  document.getElementById('resultLosses').value = matches.join(sep);
+}
+
+/* 输出框 */
+function resultBox(text){document.getElementById('result').innerText=text;}
+/* 复制逻辑*/
+function extractLosses() {
+  const text = document.getElementById('rawText').value;
+  const sep = document.getElementById('separator').value;
+  const regex = /磨损:\s*([0-9]*\.?[0-9]+)/g;
+  const matches = [];
+  let m;
+  while ((m = regex.exec(text)) !== null) {
+    matches.push(parseFloat(m[1]).toFixed(8)); // 截断小数位
+  }
+  document.getElementById('resultLosses').value = matches.join(sep);
+
+  // 每次重新提取，复制按钮状态重置
+  copyState = 0;
+  document.getElementById('copyBtn').innerText = "📋 复制磨损值";
+}
+
+function copyLosses() {
+  const val = document.getElementById('resultLosses');
+  val.select();
+  val.setSelectionRange(0, 99999);
+  document.execCommand("copy");
+
+  const btn = document.getElementById('copyBtn');
+  if(copyState === 0) {
+    btn.innerText = "✅ 已复制";
+    copyState = 1;
+  } else if(copyState === 1) {
+    btn.innerText = "🔄 已再复制";
+    copyState = 2;
+  } else {
+    btn.innerText = "✅ 已复制";
+    copyState = 1;
+  }
+}
+</script>
+
+</body>
+</html>
